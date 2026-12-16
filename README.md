@@ -1,8 +1,8 @@
-# NetPulse
+# NetPulse · Network performance dashboard
 
 A local dashboard for investigating network slowdowns. Upload a CSV, compare latency, throughput and packet loss by location, then reopen the analysis after a restart.
 
-[API implementation](NetPulse-GitHub-upload/backend/app/main.py) · [React dashboard](NetPulse-GitHub-upload/frontend/src/App.tsx) · [Sample CSV](NetPulse-GitHub-upload/frontend/public/sample-network.csv) · [中文说明](#中文说明)
+[Run the sample test](#run-the-sample-test) · [API implementation](NetPulse-GitHub-upload/backend/app/main.py) · [React dashboard](NetPulse-GitHub-upload/frontend/src/App.tsx) · [Sample CSV](NetPulse-GitHub-upload/frontend/public/sample-network.csv) · [中文说明](#中文说明)
 
 ![The sample has 12 observations. London peaks at 42 ms at 14:00 UTC.](docs/sample-latency.svg)
 
@@ -11,6 +11,24 @@ A local dashboard for investigating network slowdowns. Upload a CSV, compare lat
 In the [sample data](NetPulse-GitHub-upload/frontend/public/sample-network.csv), London's highest latency **(42 ms)** coincides with its lowest download speed **(182 Mbps)** and highest packet loss **(1.2%)**. Filter the dashboard to London to compare this observation with the next one. At 15:00, latency falls to 34 ms and download speed recovers to 209 Mbps.
 
 The filter changes the charts and table. Summary cards still use all 12 measurements. That distinction matters because consecutive rows can belong to different cities.
+
+## Run the sample test
+
+What happens if the last row of a CSV is invalid? This [regression test](NetPulse-GitHub-upload/backend/tests/test_sample.py) uses the dashboard's sample file and a temporary SQLite database. It runs without a browser or a running server.
+
+From the repository root with Python 3.11+ and a virtual environment active, run
+
+```sh
+cd NetPulse-GitHub-upload/backend
+python -m pip install -r requirements.txt
+python -m unittest discover -s tests -p test_sample.py -v
+```
+
+| Step | Expected result |
+| --- | --- |
+| Upload the original CSV | **201** · 12 rows, 42 ms peak latency and 227.5 Mbps average download speed |
+| Change the last packet loss value to 101% and upload again | **422** · Only the original upload appears in history |
+| Start a new app instance on the same database | **200** · The full report matches the first response, including every measurement |
 
 ## How an upload works
 
@@ -59,4 +77,4 @@ See the [CSV schema and API reference](NetPulse-GitHub-upload/README.md) for fie
 
 NetPulse 是一个本地网络性能分析工具。上传 CSV 后，可以按地点查看延迟、上下行速率和丢包率，并从 SQLite 重新载入历史记录。
 
-用示例文件选择伦敦，能看到 14:00 UTC 的延迟升至 42 毫秒，同时下载速率降至 182 Mbps。也可以把其中一行的丢包率改成 101 再上传，验证接口返回 422，且历史记录中没有新增数据。
+用示例文件选择伦敦，能看到 14:00 UTC 的延迟升至 42 毫秒，同时下载速率降至 182 Mbps。[运行示例测试](#run-the-sample-test)可以验证：把最后一行的丢包率改成 101% 后，接口会返回 422，历史记录中仍然只有原来的报告。重启应用后，原报告中的每条数据都能完整读回。
